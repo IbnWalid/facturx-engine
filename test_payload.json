@@ -1,0 +1,56 @@
+{
+    "id": "FACTURE-2023-12-001",
+    "date_emission": "20231206",
+    "vendeur": {
+        "nom": "Ma Société Tech SAS",
+        "siren": "814904751",
+        "adresse": {
+            "rue": "10 Rue de la Paix",
+            "code_postal": "75001",
+            "ville": "Paris",
+            "pays": "FR"
+        },
+        "tva_intra": "FR12814904751",
+        "capital": "10000.00",
+        "rcs_ville": "PARIS"
+    },
+    "acheteur": {
+        "nom": "Client Industriel SA",
+        "siren": "814904751",
+        "adresse": {
+            "rue": "Zone Industrielle Nord",
+            "code_postal": "69000",
+            "ville": "Lyon",
+            "pays": "FR"
+        }
+    },
+    "items": [
+        {
+            "description": "Consultation Architecture (Taux Normal)",
+            "quantite": 2.5,
+            "prix_unitaire": 800.00,
+            "tva": 20.0
+        },
+        {
+            "description": "Licence Logicielle (Taux Inter.)",
+            "quantite": 5,
+            "prix_unitaire": 40.00,
+            "tva": 10.0
+        },
+        {
+            "description": "Documentation Technique (Taux Réduit)",
+            "quantite": 1,
+            "prix_unitaire": 150.00,
+            "tva": 5.5
+        },
+        {
+            "description": "Formation Export (Taux Zéro)",
+            "quantite": 10,
+            "prix_unitaire": 100.00,
+            "tva": 0.0,
+            "exemption_reason": "Article 262 ter I du CGI"
+        }
+    ],
+    "devise": "EUR",
+    "global_discount_percent": 5.0
+}

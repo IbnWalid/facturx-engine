@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice 
+    xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+    xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
+    xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"
+    xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100">
+
+    <rsm:ExchangedDocumentContext>
+        <ram:GuidelineSpecifiedDocumentContextParameter>
+            <ram:ID>urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic</ram:ID>
+        </ram:GuidelineSpecifiedDocumentContextParameter>
+    </rsm:ExchangedDocumentContext>
+
+    <rsm:ExchangedDocument>
+        <ram:ID>{{ id }}</ram:ID>
+        <ram:TypeCode>380</ram:TypeCode>
+        <ram:IssueDateTime>
+            <udt:DateTimeString format="102">{{ date_emission }}</udt:DateTimeString>
+        </ram:IssueDateTime>
+    </rsm:ExchangedDocument>
+
+    <rsm:SupplyChainTradeTransaction>
+        {% for item in items %}
+        <ram:IncludedSupplyChainTradeLineItem>
+            <ram:AssociatedDocumentLineDocument>
+                <ram:LineID>{{ loop.index }}</ram:LineID>
+            </ram:AssociatedDocumentLineDocument>
+            <ram:SpecifiedTradeProduct>
+                <ram:Name>{{ item.description }}</ram:Name>
+            </ram:SpecifiedTradeProduct>
+            <ram:SpecifiedLineTradeAgreement>
+                <ram:NetPriceProductTradePrice>
+                    <ram:ChargeAmount>{{ "%.2f"|format(item.prix_unitaire) }}</ram:ChargeAmount>
+                </ram:NetPriceProductTradePrice>
+            </ram:SpecifiedLineTradeAgreement>
+            <ram:SpecifiedLineTradeDelivery>
+                <ram:BilledQuantity unitCode="C62">{{ item.quantite }}</ram:BilledQuantity>
+            </ram:SpecifiedLineTradeDelivery>
+            <ram:SpecifiedLineTradeSettlement>
+                <ram:ApplicableTradeTax>
+                    <ram:TypeCode>VAT</ram:TypeCode>
+                    <ram:CategoryCode>{{ 'S' if item.tva > 0 else 'Z' }}</ram:CategoryCode>
+                    <ram:RateApplicablePercent>{{ "%.2f"|format(item.tva) }}</ram:RateApplicablePercent>
+                    {% if item.exemption_reason %}
+                    <ram:ExemptionReason>{{ item.exemption_reason }}</ram:ExemptionReason>
+                    {% endif %}
+                </ram:ApplicableTradeTax>
+                <ram:SpecifiedTradeSettlementLineMonetarySummation>
+                    <ram:LineTotalAmount>{{ "%.2f"|format(item.total_ht) }}</ram:LineTotalAmount>
+                </ram:SpecifiedTradeSettlementLineMonetarySummation>
+            </ram:SpecifiedLineTradeSettlement>
+        </ram:IncludedSupplyChainTradeLineItem>
+        {% endfor %}
+
+        <ram:ApplicableHeaderTradeAgreement>
+            <ram:SellerTradeParty>
+                <ram:Name>{{ vendeur.nom }}</ram:Name>
+                <ram:SpecifiedLegalOrganization>
+                     <ram:ID schemeID="0002">{{ vendeur.siren }}</ram:ID>
+                </ram:SpecifiedLegalOrganization>
+                {% if vendeur.tva_intra %}
+                <ram:SpecifiedTaxRegistration>
+                    <ram:ID schemeID="VA">{{ vendeur.tva_intra }}</ram:ID>
+                </ram:SpecifiedTaxRegistration>
+                {% else %}
+                <ram:SpecifiedTaxRegistration>
+                    <ram:ID schemeID="VA">{{ vendeur.siren }}</ram:ID>
+                </ram:SpecifiedTaxRegistration>
+                {% endif %}
+                <ram:PostalTradeAddress>
+                    <ram:PostcodeCode>{{ vendeur.adresse.code_postal }}</ram:PostcodeCode>
+                    <ram:LineOne>{{ vendeur.adresse.rue }}</ram:LineOne>
+                    <ram:CityName>{{ vendeur.adresse.ville }}</ram:CityName>
+                    <ram:CountryID>{{ vendeur.adresse.pays }}</ram:CountryID>
+                </ram:PostalTradeAddress>
+            </ram:SellerTradeParty>
+            <ram:BuyerTradeParty>
+                <ram:Name>{{ acheteur.nom }}</ram:Name>
+                <ram:SpecifiedLegalOrganization>
+                     <ram:ID schemeID="0002">{{ acheteur.siren }}</ram:ID>
+                </ram:SpecifiedLegalOrganization>
+                <ram:PostalTradeAddress>
+                    <ram:PostcodeCode>{{ acheteur.adresse.code_postal }}</ram:PostcodeCode>
+                    <ram:LineOne>{{ acheteur.adresse.rue }}</ram:LineOne>
+                    <ram:CityName>{{ acheteur.adresse.ville }}</ram:CityName>
+                    <ram:CountryID>{{ acheteur.adresse.pays }}</ram:CountryID>
+                </ram:PostalTradeAddress>
+            </ram:BuyerTradeParty>
+        </ram:ApplicableHeaderTradeAgreement>
+
+        <ram:ApplicableHeaderTradeDelivery>
+            <!-- Basic requires this, even empty or minimal -->
+        </ram:ApplicableHeaderTradeDelivery>
+
+        <ram:ApplicableHeaderTradeSettlement>
+            <ram:InvoiceCurrencyCode>{{ devise }}</ram:InvoiceCurrencyCode>
+
+            {% for tax in tax_breakdown %}
+            <ram:ApplicableTradeTax>
+                <ram:CalculatedAmount currencyID="{{ devise }}">{{ "%.2f"|format(tax.tax_amount) }}</ram:CalculatedAmount>
+                <ram:TypeCode>VAT</ram:TypeCode>
+                <ram:BasisAmount currencyID="{{ devise }}">{{ "%.2f"|format(tax.base_amount) }}</ram:BasisAmount>
+                <ram:CategoryCode>{{ tax.category_code }}</ram:CategoryCode>
+                <ram:RateApplicablePercent>{{ "%.2f"|format(tax.rate) }}</ram:RateApplicablePercent>
+            </ram:ApplicableTradeTax>
+            {% endfor %}
+
+            <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+                <ram:LineTotalAmount>{{ "%.2f"|format(total_ht) }}</ram:LineTotalAmount>
+                {% if discount_amount > 0 %}
+                <ram:AllowanceTotalAmount>{{ "%.2f"|format(discount_amount) }}</ram:AllowanceTotalAmount>
+                {% endif %}
+                <ram:TaxBasisTotalAmount>{{ "%.2f"|format(total_ht_after_discount) }}</ram:TaxBasisTotalAmount>
+                <ram:TaxTotalAmount currencyID="{{ devise }}">{{ "%.2f"|format(total_tva) }}</ram:TaxTotalAmount>
+                <ram:GrandTotalAmount>{{ "%.2f"|format(total_ttc) }}</ram:GrandTotalAmount>
+                <ram:DuePayableAmount>{{ "%.2f"|format(total_ttc) }}</ram:DuePayableAmount>
+            </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+        </ram:ApplicableHeaderTradeSettlement>
+    </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>
